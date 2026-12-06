@@ -5,9 +5,13 @@ import { expect, test } from "../support/pw";
  * Typing before React hydrates (slow phone, 4G). The page's JS is delayed so the window is
  * deterministic instead of a race. Runs on every browser project: BUG-05 only reproduced on
  * WebKit, BUG-06 only on Chromium.
+ *
+ * Delay only the `.js` chunks. The CSS must load normally: React holds a streamed Suspense boundary
+ * (the account page content) hidden until its stylesheets load, so delaying CSS too made the content
+ * appear at the same moment React hydrated — no pre-hydration window, BUG-06 flaky in CI.
  */
 async function delayScripts(page: Page, ms = 2000) {
-  await page.route("**/_next/static/chunks/**", async (route) => {
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
     await new Promise((r) => setTimeout(r, ms));
     await route.continue();
   });
